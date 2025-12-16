@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sume Salud - Diagnóstico de Cobertura</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Configuración de Tailwind para Animaciones Personalizadas -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#e53911',
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'fade-in-up': 'fadeInUp 0.6s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Import Map para gestionar dependencias de React y Lucide -->
+    <script type="importmap">
+    {
+        "imports": {
+            "react": "https://esm.sh/react@18.2.0",
+            "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+            "lucide-react": "https://esm.sh/lucide-react@0.263.1"
+        }
+    }
+    </script>
+
+    <!-- Babel para compilar JSX en el navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Estilos base adicionales si fueran necesarios */
+        body { font-family: 'Inter', system-ui, sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50">
+
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { Play, CheckCircle, Shield, Battery, Heart, Star, Phone, ArrowRight, Clock, Award, Menu, X, MapPin } from 'lucide-react';
+
+        const App = () => {
+            // --- STATE MANAGEMENT ---
+            const [stage, setStage] = useState('hero'); // hero, quiz, capture, result
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [score, setScore] = useState(0);
+            const [progress, setProgress] = useState(0);
+            const [leadData, setLeadData] = useState({ name: '', phone: '', email: '' });
+            const [recommendedPlan, setRecommendedPlan] = useState(null);
+
+            // --- CONFIGURATION & CONTENT ---
+            const BRAND_COLOR = "bg-[#e53911]";
+            const BRAND_TEXT = "text-[#e53911]";
+            const ACTION_COLOR = "bg-yellow-500 hover:bg-yellow-600";
+            
+            const questions = [
+                {
+                    id: 1,
+                    question: "¿Para quién buscas cobertura?",
+                    options: [
+                        { text: "Solo para mí (Soltero/a, busco flexibilidad)", value: 5 },
+                        { text: "Pareja (Necesidad de equilibrio)", value: 3 },
+                        { text: "3 o más integrantes (Prioridad familiar básica)", value: 1 }
+                    ]
+                },
+                {
+                    id: 2,
+                    question: "¿Con qué frecuencia tú o tu familia usan el médico al año?",
+                    options: [
+                        { text: "Alto uso (Más de 6 veces)", value: 5 },
+                        { text: "Uso medio (3 a 5 veces)", value: 3 },
+                        { text: "Bajo uso (1 o 2 veces, o nunca)", value: 1 }
+                    ]
+                },
+                {
+                    id: 3,
+                    question: "¿Qué tan importante es NO pagar coseguro en una guardia?",
+                    options: [
+                        { text: "Indispensable (Quiero Cero Coseguro)", value: 5 },
+                        { text: "Deseable, pero puedo pagar un monto bajo", value: 3 },
+                        { text: "Prefiero pagar coseguro antes que cuota alta", value: 1 }
+                    ]
+                },
+                {
+                    id: 4,
+                    question: "¿Necesitas servicios de 'confort' (Habitación Individual, Viajero)?",
+                    options: [
+                        { text: "Sí, requiero máximos beneficios y lujo", value: 5 },
+                        { text: "Solo necesito asistencia nacional", value: 3 },
+                        { text: "No es prioritario", value: 1 }
+                    ]
+                },
+                {
+                    id: 5,
+                    question: "¿Cuál es tu prioridad principal al elegir un plan?",
+                    options: [
+                        { text: "Tranquilidad total sin pagar nada extra", value: 5 },
+                        { text: "Equilibrio entre precio y prestaciones", value: 3 },
+                        { text: "El precio más bajo posible", value: 1 }
+                    ]
+                }
+            ];
+
+            const planDetails = {
+                '100': {
+                    title: "Plan Sume 100",
+                    tagline: "Ahorro Inteligente",
+                    features: [
+                        "Cuota Mínima: Máximo Ahorro Mensual.",
+                        "Cobertura PMO Esencial Garantizada.",
+                        "Ideal para quienes usan poco el sistema médico."
+                    ],
+                    icon: <Battery className="w-12 h-12 text-[#e53911]" />
+                },
+                '300': {
+                    title: "Plan Sume 300",
+                    tagline: "Equilibrio Familiar",
+                    features: [
+                        "Previsibilidad: Mínimos coseguros.",
+                        "Asistencia al Viajero Nacional incluida.",
+                        "Beneficios Farma Sume (40% desc. ambulatorio)."
+                    ],
+                    icon: <Shield className="w-12 h-12 text-[#e53911]" />
+                },
+                '500': {
+                    title: "Plan Sume 500",
+                    tagline: "Excelencia Total",
+                    features: [
+                        "100% Cobertura Ambulatoria (Cero Coseguros).",
+                        "Habitación Individual y Emergencias a Domicilio.",
+                        "Asistencia Global (Países Limítrofes).",
+                        "Vademécum de medicamentos ampliado."
+                    ],
+                    icon: <Star className="w-12 h-12 text-[#e53911]" />
+                }
+            };
+
+            const branches = [
+                { city: "Villa María (Sede Central)", address: "Chile 472", phone: "0810-444-7863" },
+                { city: "Córdoba", address: "Poeta Lugones 284", phone: "0351-4682866" },
+                { city: "San Francisco", address: "Juan B. Justo 88", phone: "03564-423812" },
+                { city: "Bell Ville", address: "Tucumán 112", phone: "03537-421515" },
+                { city: "Las Varillas", address: "Roque Sáenz Peña 177", phone: "03533-422900" },
+                { city: "Ticino", address: "Bv. Sarmiento 415 PB", phone: "0353-40100336" }
+            ];
+
+            // --- LOGIC HANDLERS ---
+            const handleAnswer = (value) => {
+                const newScore = score + value;
+                setScore(newScore);
+                
+                if (currentQuestion < questions.length - 1) {
+                    setCurrentQuestion(currentQuestion + 1);
+                    setProgress(((currentQuestion + 1) / 5) * 100);
+                } else {
+                    setProgress(100);
+                    determinePlan(newScore);
+                    setStage('capture');
+                }
+            };
+
+            const determinePlan = (finalScore) => {
+                if (finalScore >= 17) setRecommendedPlan('500');
+                else if (finalScore >= 10) setRecommendedPlan('300');
+                else setRecommendedPlan('100');
+            };
+
+            const handleLeadSubmit = (e) => {
+                e.preventDefault();
+                // Simulation of API call / Lead Magnet Logic
+                setTimeout(() => {
+                    setStage('result');
+                    window.scrollTo(0,0);
+                }, 800);
+            };
+
+            // --- COMPONENT SECTIONS ---
+
+            // 1. Header (Persistent)
+            const renderHeader = () => (
+                <nav className="w-full bg-white shadow-sm py-4 px-6 fixed top-0 z-50 flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                        {/* Fallback image or text if the specific URL breaks */}
+                        <div className="flex items-center gap-2">
+                            <img 
+                                src="https://sumesalud.com.ar/wp-content/uploads/2024/09/recta.png" 
+                                alt="Sume Salud Logo" 
+                                className="h-10 md:h-12 w-auto object-contain"
+                                onError={(e) => {e.target.onerror = null; e.target.style.display='none'; e.target.parentNode.innerHTML += '<span class="text-xl font-bold text-[#e53911]">SUME SALUD</span>'}}
+                            />
+                        </div>
+                    </div>
+                    <a href="tel:08104447863" className="hidden md:flex items-center gap-2 text-slate-600 hover:text-[#e53911] transition-colors font-medium">
+                        <Phone size={18} />
+                        <span>0810-444-SUME (7863)</span>
+                    </a>
+                </nav>
+            );
+
+            // 2. Footer (Legal)
+            const renderFooter = () => (
+                <footer className="bg-slate-900 text-slate-400 py-10 px-6 text-center text-sm mt-auto">
+                    <div className="max-w-6xl mx-auto space-y-8">
+                        
+                        {/* Contacto Real Sume Salud */}
+                        <div>
+                            <h4 className="text-white font-bold text-lg mb-6 flex items-center justify-center gap-2">
+                                <MapPin size={20} className="text-[#e53911]" /> Nuestras Sedes
+                            </h4>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
+                                {branches.map((branch, idx) => (
+                                    <div key={idx} className="bg-slate-800 p-4 rounded-lg border border-slate-700 hover:border-[#e53911] transition-colors">
+                                        <h5 className="text-white font-bold mb-1">{branch.city}</h5>
+                                        <p className="text-slate-400 text-sm mb-1">{branch.address}</p>
+                                        <a href={`tel:${branch.phone.replace(/[^0-9]/g, '')}`} className="text-[#e53911] font-medium hover:underline text-sm flex items-center gap-1">
+                                            <Phone size={12} /> {branch.phone}
+                                        </a>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="border-t border-slate-700 pt-6">
+                            <p className="text-slate-500 text-xs mb-4">Sume Salud - Todos los derechos reservados.</p>
+                            
+                            {/* Legal Obligatorio */}
+                            <div className="bg-slate-800 rounded-lg p-4 max-w-2xl mx-auto">
+                                <p className="font-semibold text-white mb-2 text-xs uppercase tracking-wider">Información Legal Obligatoria</p>
+                                <p className="mb-1">Servicio de atención telefónica gratuita de la Superintendencia de Servicios de Salud:</p>
+                                <p className="text-lg font-bold text-white my-1">0800-222-SALUD (72583)</p>
+                                <a href="http://www.sssalud.gov.ar" target="_blank" rel="noreferrer" className="text-[#e53911] hover:underline block mb-1">
+                                    www.sssalud.gov.ar
+                                </a>
+                                <p className="text-xs text-slate-500">Resolución N° 147/2012</p>
+                            </div>
+                        </div>
+                    </div>
+                </footer>
+            );
+
+            // VIEW: Hero Section
+            const renderHero = () => (
+                <div className="min-h-screen flex flex-col pt-20 bg-slate-50">
+                    <div className="flex-grow flex flex-col justify-center items-center px-4 py-10 max-w-3xl mx-auto text-center animate-fade-in-up">
+                        
+                        <div className="inline-flex items-center gap-2 bg-orange-100 text-orange-800 px-4 py-1 rounded-full text-sm font-semibold mb-6">
+                            <Clock size={16} />
+                            <span>Solo toma 60 Segundos</span>
+                        </div>
+
+                        <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 leading-tight mb-6">
+                            ¿ESTÁS EN NUESTROS PLANES? <br/>
+                            <span className={BRAND_TEXT}>Descubre tu Nivel de Cobertura Ideal</span>
+                        </h1>
+
+                        <h2 className="text-lg md:text-xl text-slate-600 mb-8 max-w-2xl leading-relaxed">
+                            Responde nuestro diagnóstico de 5 pasos para ver cuál de los Planes Sume (100, 300, 500) te ofrece el Máximo Valor.
+                        </h2>
+
+                        <button 
+                            onClick={() => setStage('quiz')}
+                            className={`${BRAND_COLOR} hover:bg-red-700 text-white text-xl font-bold py-4 px-10 rounded-full shadow-lg transform transition hover:scale-105 flex items-center gap-3`}
+                        >
+                            <Play fill="currentColor" size={24} />
+                            INICIAR MI DIAGNÓSTICO GRATUITO
+                        </button>
+
+                        <p className="mt-4 text-sm text-slate-400">
+                            *Sin compromiso de compra. Análisis instantáneo.
+                        </p>
+                    </div>
+                </div>
+            );
+
+            // VIEW: Quiz Interface
+            const renderQuiz = () => (
+                <div className="min-h-screen flex flex-col pt-24 bg-slate-50 px-4">
+                    <div className="max-w-2xl mx-auto w-full">
+                        
+                        {/* Progress Bar */}
+                        <div className="mb-8">
+                            <div className="flex justify-between text-sm font-semibold text-slate-500 mb-2">
+                                <span>Nivel {currentQuestion + 1} de {questions.length}</span>
+                                <span>{Math.round(progress)}% Completado</span>
+                            </div>
+                            <div className="w-full bg-slate-200 rounded-full h-3">
+                                <div 
+                                    className={`${BRAND_COLOR} h-3 rounded-full transition-all duration-500 ease-out`} 
+                                    style={{ width: `${((currentQuestion) / 5) * 100}%` }}
+                                ></div>
+                            </div>
+                        </div>
+
+                        {/* Question Card */}
+                        <div className="bg-white rounded-2xl shadow-xl p-6 md:p-10 animate-fade-in">
+                            <h3 className="text-2xl font-bold text-slate-800 mb-8 leading-snug">
+                                {questions[currentQuestion].question}
+                            </h3>
+
+                            <div className="space-y-4">
+                                {questions[currentQuestion].options.map((option, idx) => (
+                                    <button
+                                        key={idx}
+                                        onClick={() => handleAnswer(option.value)}
+                                        className="w-full text-left p-4 md:p-5 border-2 border-slate-100 rounded-xl hover:border-[#e53911] hover:bg-orange-50 transition-all duration-200 group flex items-center justify-between"
+                                    >
+                                        <span className="font-medium text-slate-700 group-hover:text-[#e53911] text-lg">
+                                            {option.text}
+                                        </span>
+                                        <div className="w-6 h-6 rounded-full border-2 border-slate-300 group-hover:border-[#e53911] flex items-center justify-center">
+                                            <div className="w-3 h-3 rounded-full bg-[#e53911] opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // VIEW: Lead Capture (The Challenge)
+            const renderCapture = () => (
+                <div className="min-h-screen flex flex-col pt-24 bg-slate-50 px-4">
+                    <div className="max-w-md mx-auto w-full bg-white rounded-2xl shadow-2xl overflow-hidden animate-fade-in-up">
+                        <div className="bg-slate-900 p-6 text-center">
+                            <Award className="text-yellow-400 w-12 h-12 mx-auto mb-2" />
+                            <h2 className="text-2xl font-bold text-white">¡Diagnóstico Completado!</h2>
+                            <p className="text-slate-300 text-sm mt-2">Tu perfil ha sido segmentado exitosamente.</p>
+                        </div>
+
+                        <div className="p-8">
+                            <p className="text-slate-600 mb-6 text-center">
+                                Estás a un paso de desbloquear tu <strong>Nivel de Cobertura Ideal</strong> y ver la cotización exacta que te ahorrará dinero.
+                            </p>
+
+                            <form onSubmit={handleLeadSubmit} className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-semibold text-slate-700 mb-1">Nombre Completo</label>
+                                    <input 
+                                        required 
+                                        type="text" 
+                                        value={leadData.name}
+                                        className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#e53911] focus:border-transparent outline-none"
+                                        placeholder="Ej. Juan Pérez"
+                                        onChange={(e) => setLeadData({...leadData, name: e.target.value})}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-semibold text-slate-700 mb-1">WhatsApp / Teléfono</label>
+                                    <input 
+                                        required 
+                                        type="tel" 
+                                        value={leadData.phone}
+                                        className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#e53911] focus:border-transparent outline-none"
+                                        placeholder="Ej. 351 123 4567"
+                                        onChange={(e) => setLeadData({...leadData, phone: e.target.value})}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-semibold text-slate-700 mb-1">Email</label>
+                                    <input 
+                                        required 
+                                        type="email" 
+                                        value={leadData.email}
+                                        className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#e53911] focus:border-transparent outline-none"
+                                        placeholder="tu@email.com"
+                                        onChange={(e) => setLeadData({...leadData, email: e.target.value})}
+                                    />
+                                </div>
+
+                                <button 
+                                    type="submit"
+                                    className={`w-full ${BRAND_COLOR} hover:bg-red-700 text-white font-bold py-4 rounded-lg shadow-lg mt-4 flex justify-center items-center gap-2 transform transition active:scale-95`}
+                                >
+                                    <CheckCircle size={20} />
+                                    DESBLOQUEAR MI NIVEL Y COTIZACIÓN
+                                </button>
+                            </form>
+                            
+                            <p className="text-xs text-center text-slate-400 mt-4">
+                                Tus datos están protegidos. No hacemos spam.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // VIEW: Result (Reward)
+            const renderResult = () => {
+                const plan = planDetails[recommendedPlan];
+
+                return (
+                    <div className="min-h-screen flex flex-col pt-20 bg-slate-50">
+                        {/* Banner de confirmación */}
+                        <div className="bg-green-100 border-b border-green-200 px-4 py-3 text-center">
+                            <p className="text-green-800 font-medium flex items-center justify-center gap-2">
+                                <CheckCircle size={18} />
+                                ¡Diagnóstico Entregado! Revisa tu WhatsApp en 5 min.
+                            </p>
+                        </div>
+
+                        <div className="px-4 py-8 max-w-4xl mx-auto w-full flex-grow">
+                            
+                            <div className="text-center mb-10">
+                                <h2 className="text-3xl font-bold text-slate-900 mb-2">Hola, {leadData.name || 'Futuro Afiliado'}</h2>
+                                <p className="text-slate-600 max-w-2xl mx-auto">
+                                    Gracias por completar tu perfil. Basado en tus respuestas, este es el plan que elimina tus fricciones y maximiza tu presupuesto.
+                                </p>
+                            </div>
+
+                            {/* Plan Card */}
+                            <div className="bg-white rounded-2xl shadow-xl border-t-8 border-[#e53911] overflow-hidden mb-12">
+                                <div className="p-8 md:p-12 text-center md:text-left md:flex items-center gap-8">
+                                    <div className="flex-shrink-0 flex justify-center mb-6 md:mb-0">
+                                        <div className="bg-orange-50 p-6 rounded-full ring-4 ring-orange-100">
+                                            {plan.icon}
+                                        </div>
+                                    </div>
+                                    <div className="flex-grow">
+                                        <div className="uppercase tracking-wide text-sm text-[#e53911] font-bold mb-1">Tu Resultado Ideal</div>
+                                        <h3 className="text-4xl font-extrabold text-slate-900 mb-2">{plan.title}</h3>
+                                        <p className="text-xl text-slate-600 mb-6 italic">"{plan.tagline}"</p>
+                                        
+                                        <div className="space-y-3 mb-8">
+                                            {plan.features.map((feature, idx) => (
+                                                <div key={idx} className="flex items-start gap-3">
+                                                    <CheckCircle className="text-green-500 mt-1 flex-shrink-0" size={20} />
+                                                    <span className="text-slate-700 font-medium">{feature}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* Video Lead Magnet only for Plan 300 */}
+                                        {recommendedPlan === '300' && (
+                                            <div className="mb-8">
+                                                <p className="text-sm font-bold text-[#e53911] uppercase tracking-wide mb-3 flex items-center gap-2">
+                                                    <Play size={16} fill="currentColor" />
+                                                    Descubre por qué es tu mejor opción:
+                                                </p>
+                                                
+                                                <a 
+                                                    href="https://www.youtube.com/watch?v=0CN7V1d1yc0" 
+                                                    target="_blank" 
+                                                    rel="noopener noreferrer"
+                                                    className="block relative w-full h-0 rounded-xl overflow-hidden shadow-lg border border-slate-100 group cursor-pointer bg-slate-900"
+                                                    style={{ paddingBottom: '56.25%' }}
+                                                >
+                                                    <img 
+                                                        src="https://img.youtube.com/vi/0CN7V1d1yc0/hqdefault.jpg" 
+                                                        alt="Video Preview"
+                                                        className="absolute top-0 left-0 w-full h-full object-cover opacity-80 group-hover:opacity-60 transition-opacity duration-300"
+                                                    />
+                                                    
+                                                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                                                        <div className="w-16 h-16 bg-[#e53911] rounded-full flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform duration-300">
+                                                            <Play size={32} fill="white" className="text-white ml-1" />
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="absolute bottom-4 left-0 w-full text-center">
+                                                        <span className="text-white text-sm font-bold bg-black/50 px-3 py-1 rounded-full backdrop-blur-sm">
+                                                            Ver video en YouTube
+                                                        </span>
+                                                    </div>
+                                                </a>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                                
+                                <div className="bg-slate-50 px-8 py-6 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-4">
+                                    <p className="text-sm text-slate-500 md:w-1/2">
+                                        Un asesor de Sume Salud te está enviando la cotización con los costos fijos y coseguros a tu WhatsApp <strong>{leadData.phone}</strong>.
+                                    </p>
+                                    <a 
+                                        href="https://wa.link/hsfqfv"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-full flex items-center gap-2 transition-colors w-full md:w-auto justify-center"
+                                    >
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WA" className="w-5 h-5 filter invert brightness-0" />
+                                        Abrir WhatsApp Web
+                                    </a>
+                                </div>
+                            </div>
+
+                            {/* Secondary CTA */}
+                            <div className="bg-slate-900 rounded-xl p-8 text-center text-white relative overflow-hidden">
+                                <div className="relative z-10">
+                                    <h3 className="text-2xl font-bold mb-2">¿Dudas urgentes sobre la cartilla?</h3>
+                                    <p className="text-slate-300 mb-6">Agenda una auditoría estratégica gratuita de 15 minutos.</p>
+                                    <a 
+                                        href="https://calendar.app.google/qQjN8uy2cWo2aD6W9"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={`${ACTION_COLOR} text-slate-900 font-bold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition-all flex items-center gap-2 mx-auto inline-flex justify-center`}
+                                    >
+                                        <Clock size={20} />
+                                        RESERVAR LLAMADA DE DIAGNÓSTICO
+                                    </a>
+                                </div>
+                                {/* Background pattern opacity */}
+                                <div className="absolute top-0 left-0 w-full h-full bg-[#e53911] opacity-10 transform -skew-x-12 scale-150"></div>
+                            </div>
+
+                        </div>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="font-sans text-slate-800 bg-slate-50 min-h-screen flex flex-col">
+                    {renderHeader()}
+                    
+                    <main className="flex-grow">
+                        {stage === 'hero' && renderHero()}
+                        {stage === 'quiz' && renderQuiz()}
+                        {stage === 'capture' && renderCapture()}
+                        {stage === 'result' && renderResult()}
+                    </main>
+
+                    {renderFooter()}
+                </div>
+            );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
